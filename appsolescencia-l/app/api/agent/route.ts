@@ -1,4 +1,4 @@
-import OpenAI from "openai";
+import OpenAI from "openai/index.js";
 import { projects } from "../../../data/projects.js";
 
 const client = new OpenAI({
