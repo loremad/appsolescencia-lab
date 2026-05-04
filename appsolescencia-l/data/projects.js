@@ -1,5 +1,6 @@
 export const projects = [
   {
+    id: "abattoir-blues",
     title: "Abattoir Blues",
 
     concepts: ["memory", "matter", "residue"],
@@ -19,6 +20,19 @@ export const projects = [
     visual:
       "dense, fibrous surfaces, dark tones, tactile decay",
 
+    image: "/images/abattoir.jpg",
+
+    connections: [
+      {
+        to: "ritual-residual",
+        reason: "residue as carrier of meaning and transformation",
+      },
+      {
+        to: "mycelium-narratives",
+        reason: "organic processes of transformation over time",
+      },
+    ],
+
     questions: [
       "what does matter remember?",
       "can residue become archive?",
@@ -26,6 +40,7 @@ export const projects = [
   },
 
   {
+    id: "ritual-residual",
     title: "Ritual Residual",
 
     concepts: ["ritual", "waste", "transformation"],
@@ -45,6 +60,19 @@ export const projects = [
     visual:
       "isolated objects, worn surfaces, subtle gestures",
 
+    image: "/images/ritual.jpg",
+
+    connections: [
+      {
+        to: "abattoir-blues",
+        reason: "material traces as memory and transformation",
+      },
+      {
+        to: "mycelium-narratives",
+        reason: "transformation through organic processes",
+      },
+    ],
+
     questions: [
       "what survives after ritual disappears?",
       "can waste retain intention?",
@@ -52,6 +80,7 @@ export const projects = [
   },
 
   {
+    id: "mycelium-narratives",
     title: "Mycelium Narratives",
 
     concepts: ["biomaterial", "growth", "future"],
@@ -70,6 +99,19 @@ export const projects = [
 
     visual:
       "branching structures, pale organic textures, soft expansion",
+
+    image: "/images/mycelium.jpg",
+
+    connections: [
+      {
+        to: "abattoir-blues",
+        reason: "organic matter transforming over time",
+      },
+      {
+        to: "ritual-residual",
+        reason: "growth as transformation beyond symbolic systems",
+      },
+    ],
 
     questions: [
       "can growth be narrative?",

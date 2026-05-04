@@ -7,6 +7,7 @@ type Node = {
   label: string;
   x: number;
   y: number;
+  media?: string | null;
 };
 
 type Edge = {
@@ -17,9 +18,8 @@ type Edge = {
 export default function Home() {
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
-  const [image, setImage] = useState("");
 
-  const explore = async (input: string) => {
+  const explore = async (input: string, origin?: Node) => {
     const res = await fetch("/api/agent", {
       method: "POST",
       headers: {
@@ -29,69 +29,64 @@ export default function Home() {
     });
 
     const data = await res.json();
-    console.log("DATA:", data);
 
-    const newNodeId = Date.now();
+    const baseX = origin ? origin.x : window.innerWidth / 2;
+    const baseY = origin ? origin.y : window.innerHeight / 2;
 
-    // 🧠 NODOS CORRECTOS
-    const projectNode: Node = {
-      id: newNodeId,
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 120 + Math.random() * 80;
+
+    const newNode: Node = {
+      id: Date.now(),
       label: data.project,
-      x: Math.random() * 600,
-      y: Math.random() * 400,
+      x: baseX + Math.cos(angle) * distance,
+      y: baseY + Math.sin(angle) * distance,
+      media: data.image,
     };
 
-    const connectionNode: Node = {
-      id: newNodeId + 1,
-      label: data.connection,
-      x: Math.random() * 600,
-      y: Math.random() * 400,
-    };
-
-    const questionNode: Node = {
-      id: newNodeId + 2,
+    const nextNode: Node = {
+      id: Date.now() + 1,
       label: data.question,
-      x: Math.random() * 600,
-      y: Math.random() * 400,
+      x: newNode.x + Math.cos(angle + 1) * distance,
+      y: newNode.y + Math.sin(angle + 1) * distance,
     };
 
-    // 🔗 GUARDAR NODOS
-    setNodes((prev) => [...prev, projectNode, connectionNode, questionNode]);
+    setNodes((prev) => [...prev, newNode, nextNode]);
 
-    // 🔗 CONEXIONES (grafo real)
     setEdges((prev) => [
       ...prev,
-      { from: projectNode.id, to: connectionNode.id },
-      { from: connectionNode.id, to: questionNode.id },
+      { from: newNode.id, to: nextNode.id },
     ]);
-
-    setImage(data.image);
   };
 
   return (
     <main
       style={{
+        width: "100vw",
         height: "100vh",
         background: "black",
-        color: "white",
         position: "relative",
         overflow: "hidden",
       }}
     >
-      {/* botón inicial */}
+      {/* entrada */}
       <button
-        onClick={() => explore("ritual")}
+        onClick={() => explore("memory")}
         style={{
           position: "absolute",
           top: 20,
           left: 20,
           zIndex: 10,
+          color: "white",
+          background: "transparent",
+          border: "1px solid white",
+          padding: "8px 12px",
         }}
       >
         enter
       </button>
 
-      {/* SVG conexiones */}
+      {/* conexiones */}
       <svg
         style={{
           position: "absolute",
@@ -114,7 +109,7 @@ export default function Home() {
               x2={to.x}
               y2={to.y}
               stroke="white"
-              strokeOpacity="0.2"
+              strokeOpacity="0.15"
             />
           );
         })}
@@ -124,36 +119,53 @@ export default function Home() {
       {nodes.map((node) => (
         <div
           key={node.id}
-          onClick={() => explore(node.label)}
+          onClick={() => explore(node.label, node)}
           style={{
             position: "absolute",
             top: node.y,
             left: node.x,
+            transform: "translate(-50%, -50%)",
             cursor: "pointer",
-            opacity: 0.85,
-            fontSize: "12px",
-            maxWidth: "140px",
           }}
         >
-          {node.label}
+          {/* media */}
+          {node.media && node.media.endsWith(".mp4") ? (
+            <video
+              src={node.media}
+              autoPlay
+              loop
+              muted
+              style={{
+                width: 120,
+                opacity: 0.6,
+                mixBlendMode: "screen",
+              }}
+            />
+          ) : node.media ? (
+            <img
+              src={node.media}
+              style={{
+                width: 120,
+                opacity: 0.5,
+                mixBlendMode: "screen",
+                filter: "grayscale(100%) contrast(120%)",
+              }}
+            />
+          ) : null}
+
+          {/* texto */}
+          <div
+            style={{
+              color: "white",
+              fontSize: "10px",
+              marginTop: 4,
+              maxWidth: 120,
+            }}
+          >
+            {node.label}
+          </div>
         </div>
       ))}
-
-      {/* imagen */}
-      {image && (
-        <img
-          src={image}
-          style={{
-            position: "absolute",
-            bottom: 20,
-            right: 20,
-            width: 300,
-            opacity: 0.4,
-            mixBlendMode: "screen",
-            filter: "grayscale(100%) contrast(120%)",
-          }}
-        />
-      )}
     </main>
   );
 }

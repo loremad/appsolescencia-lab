@@ -1,112 +1,93 @@
 import OpenAI from "openai";
 import { projects } from "../../../data/projects.js";
+import fs from "fs";
+import path from "path";
 
 const client = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
+// 📁 leer media automáticamente desde carpeta
+function getMedia(folder: string) {
+  const dir = path.join(process.cwd(), "public/media", folder);
+
+  try {
+    const files = fs.readdirSync(dir);
+
+    return files.map((file) => `/media/${folder}/${file}`);
+  } catch (err) {
+    console.error("No media folder for:", folder);
+    return [];
+  }
+}
+
 export async function POST(req: Request) {
   try {
     const { message } = await req.json();
-
     const input = message.toLowerCase();
 
-    // 🔍 buscar proyectos relacionados
+    // 🔍 1. buscar proyecto relacionado
     const related = projects.filter((p) =>
       p.concepts.some((c) => input.includes(c))
     );
 
-    // 🎯 seleccionar uno (o random si no hay match)
     const selected =
       related[Math.floor(Math.random() * related.length)] ||
       projects[Math.floor(Math.random() * projects.length)];
 
-    // 🧠 GENERAR TEXTO ESTRUCTURADO
-    const response = await client.responses.create({
-      model: "gpt-4.1-mini",
-      input: `
-You are a curatorial interface navigating an artistic archive called Appsolescencia.
+    // 🔗 2. elegir conexión REAL
+    const connection =
+      selected.connections[
+        Math.floor(Math.random() * selected.connections.length)
+      ];
 
-User input:
-${message}
+    const nextProject = projects.find(
+      (p) => p.id === connection.to
+    );
 
-Selected project:
+    // 🧠 3. generar texto (poético)
+    let poeticConnection = connection.reason;
+
+    try {
+      const response = await client.responses.create({
+        model: "gpt-4.1-mini",
+        input: `
+Connect these two artistic projects in one short poetic sentence:
+
+Project A:
 ${selected.title}
-${selected.description}
 
-Respond ONLY in valid JSON with this exact structure:
+Project B:
+${nextProject?.title}
 
-{
-  "project": "short project title",
-  "connection": "poetic connection between input and project",
-  "question": "open-ended conceptual question"
-}
+Context:
+${connection.reason}
 
 Rules:
+- one sentence
 - minimal
-- poetic
-- no explanations
-- no text outside JSON
+- material-based
+- no explanation
 `,
-    });
-
-    // 🧠 extraer texto (robusto)
-    const raw =
-      response.output_text ||
-      response.output?.[0]?.content?.[0]?.text ||
-      "";
-
-    console.log("RAW:", raw);
-
-    // 🔧 parse seguro
-    let parsed;
-
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      parsed = {
-        project: selected.title,
-        connection: "A fragment resists language.",
-        question: "Where does it lead?",
-      };
-    }
-
-    // 🖼️ GENERAR IMAGEN
-    let imageUrl = null;
-
-    try {
-      const imageResponse = await client.images.generate({
-        model: "gpt-image-1",
-        prompt: `
-Abstract artifact from the project "${selected.title}"
-
-Themes:
-${selected.description}
-
-User intent:
-${message}
-
-Style:
-- decayed
-- material
-- speculative object
-- not clean
-`,
-        size: "1024x1024",
       });
 
-      const base64Image = imageResponse.data[0].b64_json;
-      imageUrl = `data:image/png;base64,${base64Image}`;
+      poeticConnection =
+        response.output_text ||
+        response.output?.[0]?.content?.[0]?.text ||
+        connection.reason;
     } catch (e) {
-      console.error("Image generation failed:", e);
+      console.error("Poetic generation failed:", e);
     }
 
-    // 🚀 RESPUESTA FINAL (lo que tu frontend necesita)
+    // 🖼️ 4. cargar media desde carpeta
+    const media = getMedia(selected.id);
+
+    // 🚀 5. respuesta final
     return Response.json({
-      project: parsed.project,
-      connection: parsed.connection,
-      question: parsed.question,
-      image: imageUrl,
+      project: selected.title,
+      connection: poeticConnection,
+      question: nextProject?.title || "Where does this lead?",
+      media,
     });
 
   } catch (error) {
@@ -116,7 +97,7 @@ Style:
       project: "Unknown fragment",
       connection: "The archive flickers.",
       question: "Where does it drift?",
-      image: null,
+      media: [],
     });
   }
 }
